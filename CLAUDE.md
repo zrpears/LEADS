@@ -3,7 +3,7 @@
 Zach's phone app for potential EMS agency client contacts (prospects only, not current clients). Built to feel like his Jot app (repo `zrpears/Jot`): a blue sticky note for quick capture, peel the bottom-left corner for the list.
 
 ## Where it lives
-- App: this public repo, served by GitHub Pages at https://zrpears.github.io/Leads/ and installed with Chrome's "Install / Add to Home screen". It has its own address (not under /Jot/) so Android treats it as a separate app.
+- App: this public repo, served by GitHub Pages at https://zrpears.github.io/LEADS/ and installed with Chrome's "Install / Add to Home screen". It has its own address (not under /Jot/) so Android treats it as a separate app.
 - Data: `leads.json` in the private `zrpears/Jot-data` repo, next to Jot's `data.json`, using the same fine-grained access key. Both apps are on the same origin (zrpears.github.io), so Leads reads the key from `leads.gh`, falling back to Jot's `jot.gh`. Local copy: `leads.data.v1` in localStorage.
 
 ## Files
