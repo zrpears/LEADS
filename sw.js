@@ -1,5 +1,5 @@
 // Leads service worker: keeps the app shell available offline. Data sync goes straight to GitHub and is never cached.
-const CACHE = 'leads-v1';
+const CACHE = 'leads-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('leads-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
