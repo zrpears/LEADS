@@ -276,10 +276,10 @@ const ICON_EM='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" str
 const fmtTime=t=>{if(!t)return'';const[h,m]=t.split(':').map(Number);return((h%12)||12)+':'+pad(m)+(h<12?' AM':' PM')};
 const fmtVisit=x=>fmtD(x.d)+(x.t?' · '+fmtTime(x.t):'');
 const nextVisit=v=>(v.visits||[]).filter(x=>!x.done).sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||'')))[0]||null;
-const REP={'':'Once',monthly:'Monthly',quarterly:'Quarterly'};
+const REP={'':'Once',monthly:'Monthly',bimonthly:'Every 2 months',quarterly:'Quarterly'};const REPMO={monthly:1,bimonthly:2,quarterly:3};const REPDEF='bimonthly';
 const bumpDate=(d,mo)=>{const x=parseD(d),day=x.getDate();x.setDate(1);x.setMonth(x.getMonth()+mo);x.setDate(Math.min(day,new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));return dstr(x)};
 function finishVisit(v,vid){const x=(v.visits||[]).find(y=>y.id===vid);if(!x||x.done)return;x.done=true;x.doneAt=today();
-  if(x.rep){v.visits.push({id:newId(),d:bumpDate(x.d,x.rep==='quarterly'?3:1),t:x.t,note:x.note,rep:x.rep,done:false})}
+  if(x.rep){v.visits.push({id:newId(),d:bumpDate(x.d,REPMO[x.rep]||1),t:x.t,note:x.note,rep:x.rep,done:false})}
   v.visits=v.visits.filter(y=>!y.done||daysFrom(y.d)>-180);v.last=today()}
 function rowHTML(id,v){
   const n=v.follow?daysFrom(v.follow):null,od=n!==null&&n<0&&!OUT.has(v.status);
@@ -352,7 +352,7 @@ function openEdit(id){
   <div id="vBox" ${cl?'':'hidden'}><h3>Visits</h3><ul class="vlist" id="vList"></ul>
   <form class="vadd" id="vForm" style="margin-top:10px"><label class="lbl">Date<input class="fin" type="date" id="vD" required></label><label class="lbl">Time (optional)<input class="fin" type="time" id="vT"></label>
   <input class="fin full" id="vN" placeholder="What's the visit for? (optional)" autocomplete="off">
-  <div class="chips full" id="vRep">${Object.entries(REP).map(([k,l])=>`<button type="button" class="chip" data-r="${k}" aria-pressed="${String(k==='')}">${l}</button>`).join('')}</div>
+  <div class="chips full" id="vRep">${Object.entries(REP).map(([k,l])=>`<button type="button" class="chip" data-r="${k}" aria-pressed="${String(k===REPDEF)}">${l}</button>`).join('')}</div>
   <button class="full">Schedule visit</button></form></div>
   <h3>Status</h3>${chipRow('status',STATUS,draft.status||'new')}
   <div id="fuBox" ${cl?'hidden':''}><h3>Follow up <span id="eFuLbl" style="font-weight:600">${draft.follow?'· '+esc(fmtD(draft.follow)):''}</span></h3>
@@ -390,7 +390,7 @@ $('eBody').addEventListener('change',e=>{if(e.target.id==='eFuIn'){draft.follow=
 $('eBody').addEventListener('submit',e=>{e.preventDefault();
   if(e.target.id==='vForm'){const d=$('vD').value;if(!d)return;const rep=$('vRep').querySelector('[aria-pressed=true]')?.dataset.r||'';
     draft.visits.push({id:newId(),d,t:$('vT').value||null,note:$('vN').value.trim(),rep:rep||null,done:false});
-    $('vD').value='';$('vT').value='';$('vN').value='';$('vRep').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r==='')));renderVisits();keepNow();toast('Visit scheduled');return}
+    $('vD').value='';$('vT').value='';$('vN').value='';$('vRep').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===REPDEF)));renderVisits();keepNow();toast('Visit scheduled');return}
   const t=$('logIn').value.trim();if(!t)return;
   draft.log.unshift({d:today(),t});draft.last=today();if((draft.status||'new')==='new'){draft.status='contacted';$('eBody').querySelectorAll('[data-g=status] .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v==='contacted')))}
   $('logIn').value='';renderLog()});
