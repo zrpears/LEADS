@@ -58,7 +58,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-with
 
 /* ---------- the blue note ---------- */
 #note{position:fixed;inset:calc(12px + var(--st)) 12px calc(12px + var(--sb)) 12px;background:linear-gradient(170deg,#9bd6fb 0%,var(--b) 40%,#6abdf2 100%);color:var(--bink);box-shadow:0 30px 50px -25px #000a,0 2px 0 #0001;display:flex;flex-direction:column;padding:24px 20px 18px;transform-origin:100% 0;transition:transform .55s cubic-bezier(.5,-0.2,.3,1.1),opacity .4s;z-index:5}
-#note.off{transform:translate(105vw,-70vh) rotate(-24deg);opacity:.2;pointer-events:none}
+#note.off{transform:translate(105vw,-70vh) rotate(-24deg)!important;opacity:.2;pointer-events:none}
+#note.drag{transition:none}
 #note::before{content:'';position:absolute;inset:0 0 auto;height:34px;background:linear-gradient(#0000000d,#0000);pointer-events:none}
 .nhead{display:flex;justify-content:space-between;align-items:center;font:700 26px/1 var(--hand);opacity:.55}
 .nbody{flex:1;overflow-y:auto;margin:8px -6px 0;padding:0 6px}
@@ -81,8 +82,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-with
 #stack b{position:absolute;inset:0;display:grid;place-items:center;background:#e3f3fe;font:700 26px/1 var(--hand);box-shadow:0 2px 5px #0003}
 #stack.pop b{animation:pop .45s}
 @keyframes pop{40%{transform:scale(1.3) rotate(-6deg)}}
-#corner{position:absolute;left:0;bottom:0;width:70px;height:70px;background:linear-gradient(45deg,var(--bg) 0 49%,var(--b2) 50%,#c4e6fc 100%);box-shadow:6px -6px 12px -6px #0004;cursor:pointer;transition:width .2s,height .2s}
-#corner:active{width:90px;height:90px}
+#corner{position:absolute;left:0;bottom:0;width:var(--f,70px);height:var(--f,70px);touch-action:none;background:linear-gradient(45deg,var(--bg) 0 49%,var(--b2) 50%,#c4e6fc 100%);box-shadow:6px -6px 12px -6px #0004;cursor:grab}
 #corner::after{content:'peel';position:absolute;left:10px;bottom:100%;margin-bottom:4px;font:700 18px/1 var(--hand);opacity:.45;white-space:nowrap}
 .fly{position:fixed;z-index:9;background:#e3f3fe;color:var(--bink);font:700 28px/1.1 var(--hand);padding:14px;box-shadow:0 10px 20px #0003;overflow:hidden;pointer-events:none;transition:all .55s cubic-bezier(.5,0,.3,1)}
 
@@ -258,10 +258,15 @@ function flyAway(text){if(reduce)return;const r=F.ag.getBoundingClientRect(),s=$
   Object.assign(f.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:'70px'});document.body.appendChild(f);
   requestAnimationFrame(()=>requestAnimationFrame(()=>Object.assign(f.style,{left:s.left+'px',top:s.top+'px',width:'60px',height:'60px',fontSize:'10px',transform:'rotate(12deg)'})));setTimeout(()=>f.remove(),600)}
 $('addBtn').onclick=stick;
-function show(listUp){note.classList.toggle('off',listUp);$('under').setAttribute('aria-hidden',String(!listUp));note.setAttribute('aria-hidden',String(listUp));
+function show(listUp){note.classList.toggle('off',listUp);note.style.transform='';corner.style.setProperty('--f','70px');$('under').setAttribute('aria-hidden',String(!listUp));note.setAttribute('aria-hidden',String(listUp));
   if(listUp){document.activeElement?.blur();render()}else setTimeout(()=>F.ag.focus(),350)}
-const corner=$('corner');
-corner.onclick=()=>show(true);corner.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(true)}});
+const corner=$('corner');let pd=null;
+corner.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,p:0,moved:false};corner.setPointerCapture(e.pointerId);note.classList.add('drag')});
+corner.addEventListener('pointermove',e=>{if(!pd)return;const dx=e.clientX-pd.x,dy=pd.y-e.clientY;if(Math.abs(dx)+Math.abs(dy)>8)pd.moved=true;
+  const p=Math.max(0,Math.min(1,(dx+dy)/(innerWidth*0.9)));pd.p=p;corner.style.setProperty('--f',(70+p*160)+'px');
+  note.style.transform=`translate(${p*innerWidth*0.35}px,${-p*innerHeight*0.25}px) rotate(${-p*10}deg)`});
+const endPeel=()=>{if(!pd)return;note.classList.remove('drag');const go=!pd.moved||pd.p>0.22;pd=null;show(go)};
+corner.addEventListener('pointerup',endPeel);corner.addEventListener('pointercancel',()=>{if(pd){pd.moved=true;pd.p=0;endPeel()}});corner.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();show(true)}});
 $('stack').onclick=()=>show(true);
 $('newBtn').onclick=()=>show(false);
 addEventListener('popstate',()=>{if(sheetOpen()){if(cur)saveEdit(true);closeSheets()}});
